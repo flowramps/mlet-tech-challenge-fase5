@@ -1,0 +1,46 @@
+[project]
+name = "suporte"
+version = "0.1.0"
+description = "Copilot de suporte: triagem de chamados com modelo clássico, respostas por RAG com guardrails e monitoramento de drift"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Só o que `src/` importa de fato: cada dependência entra junto com o módulo que a usa,
+# para a imagem (que instala `--only main`) nunca carregar o que a API não precisa.
+dependencies = [
+    "pydantic-settings (>=2.6,<3.0)",
+]
+
+[tool.poetry]
+packages = [{ include = "suporte", from = "src" }]
+
+# Grupo separado de `main`: a imagem instala `--only main` e não carrega pytest nem ruff.
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3"
+pytest-cov = "^6.0"
+# Versão exata, não faixa: `.pre-commit-config.yaml` e `ci.yml` fixam a mesma, e uma faixa
+# aqui deixaria o ambiente local subir uma minor sozinho — o clássico "passa local, falha
+# no CI" por regra nova ou formatação diferente. Um teste cobra os três valores.
+ruff = "0.7.4"
+pre-commit = "^4.0"
+
+[build-system]
+requires = ["poetry-core>=2.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+# E/F: erros e pyflakes · I: ordenação de imports · N: nomenclatura PEP8 ·
+# UP: sintaxe moderna · B: bugbear · SIM: simplificações · RUF: regras do próprio ruff
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers"
+# Filtro de warning é preciso e datado: filtrar a categoria inteira esconde problema.
+# Cada entrada diz a causa e quando pode sair.
+filterwarnings = []
