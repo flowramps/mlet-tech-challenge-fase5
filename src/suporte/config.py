@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -59,6 +60,38 @@ class Settings(BaseSettings):
     mlflow_experimento: str = "suporte-triagem"
     mlflow_modelo_registrado: str = "suporte-triagem"
 
+    # Guia do usuário do roteador TP-Link Archer AX23 (REV2.0.0, 137 páginas), baixado da
+    # página do fabricante e conferido por md5. Não é versionado: é material de terceiro.
+    manual_url: str = (
+        "https://static.tp-link.com/upload/manual/2025/202503/20250310/"
+        "1910013875_Archer%20AX23_2.0%20UG_REV2.0.0.pdf"
+    )
+    manual_filename: str = "archer-ax23-user-guide.pdf"
+    manual_md5: str = "0b8aacd37f1d32a1e47e5ade2c222529"
+
+    # Escolhidos por medição sobre `avaliacao/golden_set.jsonl` (`make avaliar-rag`), não
+    # por convenção. O modelo multilíngue perde 3 pontos de hit rate em inglês para o
+    # só-inglês (0,969 contra 1,000) e ganha 69 em português (0,846 contra 0,154) — e quem
+    # abre o chamado escreve em português sobre um manual em inglês.
+    embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    chunk_size: int = 1200
+    chunk_overlap: int = 180
+    top_k: int = 4
+    # Piso de relevância: abaixo dele nenhum trecho é enviado ao LLM e a resposta é a
+    # recusa. Calibrado como a menor pontuação de topo entre as perguntas que o manual
+    # responde (0,426) menos margem de 0,05 — não barra nenhuma delas.
+    min_relevancia: float = 0.376
+
+    # `gemini` chama a API; `extrativo` devolve os próprios trechos recuperados, sem rede
+    # nem chave — é o que a esteira e um clone sem credencial usam.
+    llm_backend: str = "gemini"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Baixa de propósito: a tarefa é reproduzir o que o manual diz, não variar a redação.
+    llm_temperatura: float = 0.1
+    llm_max_tokens: int = 800
+    llm_timeout_segundos: float = 30.0
+
     @property
     def raw_dir(self) -> Path:
         return self.data_dir / "raw"
@@ -70,6 +103,10 @@ class Settings(BaseSettings):
     @property
     def dataset_path(self) -> Path:
         return self.raw_dir / self.dataset_filename
+
+    @property
+    def manual_path(self) -> Path:
+        return self.raw_dir / self.manual_filename
 
     @property
     def model_path(self) -> Path:
