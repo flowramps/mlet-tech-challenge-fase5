@@ -50,6 +50,8 @@ class ServicoDeChat:
             criar_embeddings(settings.embedding_model),
             chunk_size=settings.chunk_size,
             chunk_overlap=settings.chunk_overlap,
+            primeira_pagina=settings.manual_primeira_pagina,
+            ultima_pagina=settings.manual_ultima_pagina,
         )
         return cls(
             indice,

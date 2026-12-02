@@ -68,6 +68,11 @@ class Settings(BaseSettings):
     )
     manual_filename: str = "archer-ax23-user-guide.pdf"
     manual_md5: str = "0b8aacd37f1d32a1e47e5ade2c222529"
+    # Só o conteúdo instrucional é indexado. As páginas 1 a 4 são capa e sumário (títulos
+    # que casam com qualquer pergunta sem responder nenhuma) e as 126 a 137 são avisos
+    # regulatórios em vários idiomas, que apareciam no topo de perguntas em português.
+    manual_primeira_pagina: int = 5
+    manual_ultima_pagina: int = 125
 
     # Escolhidos por medição sobre `avaliacao/golden_set.jsonl` (`make avaliar-rag`), não
     # por convenção. O modelo multilíngue perde 3 pontos de hit rate em inglês para o
@@ -76,7 +81,9 @@ class Settings(BaseSettings):
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     chunk_size: int = 1200
     chunk_overlap: int = 180
-    top_k: int = 4
+    # Oito trechos, não quatro: um procedimento do manual ocupa mais de um trecho, e com
+    # quatro o modelo recebia os passos 5 a 7 sem os passos 1 a 4 e recusava a resposta.
+    top_k: int = 8
     # Piso de relevância: abaixo dele nenhum trecho é enviado ao LLM e a resposta é a
     # recusa. Calibrado como a menor pontuação de topo entre as perguntas que o manual
     # responde (0,426) menos margem de 0,05 — não barra nenhuma delas.

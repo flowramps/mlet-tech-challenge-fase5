@@ -54,9 +54,21 @@ class Indice:
 
     @classmethod
     def construir(
-        cls, pdf: Path | str, embeddings: Embeddings, *, chunk_size: int, chunk_overlap: int
+        cls,
+        pdf: Path | str,
+        embeddings: Embeddings,
+        *,
+        chunk_size: int,
+        chunk_overlap: int,
+        primeira_pagina: int = 1,
+        ultima_pagina: int | None = None,
     ) -> Indice:
-        paginas = PyPDFLoader(str(pdf)).load()
+        """Lê o PDF, quebra em trechos e indexa as páginas do intervalo (a partir de 1)."""
+        paginas = [
+            pagina
+            for pagina in PyPDFLoader(str(pdf)).load()
+            if primeira_pagina <= pagina.metadata["page"] + 1 <= (ultima_pagina or 10**9)
+        ]
         # Quebra recursiva: tenta parágrafo, depois linha, depois frase, e só corta no
         # meio de uma frase se nada disso couber — um passo numerado do manual fica
         # inteiro num trecho sempre que possível. A sobreposição cobre o passo que cairia

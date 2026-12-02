@@ -47,7 +47,12 @@ def _grade_de_busca(manual: Path, perguntas: list[dict], k: int, settings) -> li
         for chunk_size, chunk_overlap in TRECHOS:
             inicio = time.perf_counter()
             indice = Indice.construir(
-                manual, embeddings, chunk_size=chunk_size, chunk_overlap=chunk_overlap
+                manual,
+                embeddings,
+                chunk_size=chunk_size,
+                chunk_overlap=chunk_overlap,
+                primeira_pagina=settings.manual_primeira_pagina,
+                ultima_pagina=settings.manual_ultima_pagina,
             )
             segundos = time.perf_counter() - inicio
             medida = medir_recuperacao(indice, perguntas, k=k)

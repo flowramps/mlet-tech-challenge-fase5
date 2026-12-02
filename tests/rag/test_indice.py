@@ -63,3 +63,17 @@ def test_pontuacao_e_cosseno_mesmo_com_modelo_que_nao_normaliza(manual_pdf):
     b = escalado.buscar("guest network", k=1)[0].relevancia
     assert b == pytest.approx(a, abs=1e-5)
     assert b <= 1.0 + 1e-6
+
+
+def test_so_as_paginas_do_intervalo_sao_indexadas(manual_pdf):
+    indice = Indice.construir(
+        manual_pdf,
+        EmbeddingsDeTeste(),
+        chunk_size=400,
+        chunk_overlap=40,
+        primeira_pagina=2,
+        ultima_pagina=2,
+    )
+
+    assert indice.total_de_trechos == 1
+    assert [t.pagina for t in indice.buscar("guest network firmware website", k=5)] == [2]
