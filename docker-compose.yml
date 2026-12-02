@@ -1,0 +1,17 @@
+# Sobe a API a partir da imagem do projeto. Requer `make train` antes (a imagem embute o
+# modelo publicado) e um `.env` com SUPORTE_GEMINI_API_KEY — ou SUPORTE_LLM_BACKEND=extrativo.
+
+services:
+  api:
+    build: .
+    image: suporte-api:local
+    ports:
+      - "8000:8000"
+    # A chave do LLM entra por ambiente, na execução; não existe em nenhuma camada da imagem.
+    env_file: .env
+    # O processo só lê: raiz somente leitura, com /tmp em memória para o que as
+    # bibliotecas insistem em gravar.
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped

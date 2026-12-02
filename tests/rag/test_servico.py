@@ -124,3 +124,55 @@ def test_cada_chamada_usa_um_canario_novo(manual_pdf):
     servico.responder("how to update the firmware")
 
     assert gerador.chamadas[0][0] != gerador.chamadas[1][0]
+
+
+CPF = "529.982.247-25"
+
+
+def test_dado_pessoal_nao_chega_ao_llm(manual_pdf):
+    gerador = GeradorFalso("Open Wireless then Guest Network [1].")
+    pergunta = f"how to create a guest network? my cpf is {CPF} and mail ana@empresa.com"
+
+    resposta = _servico(manual_pdf, gerador).responder(pergunta)
+
+    sistema, usuario = gerador.chamadas[0]
+    assert CPF not in usuario and CPF not in sistema
+    assert "ana@empresa.com" not in usuario
+    assert "[CPF_1]" in usuario and "[EMAIL_1]" in usuario
+    assert resposta.dados_mascarados == {"CPF": 1, "EMAIL": 1}
+
+
+def test_marcador_repetido_pelo_modelo_volta_com_o_valor_original(manual_pdf):
+    gerador = GeradorFalso("Use [EMAIL_1] as the guest contact [1].")
+
+    resposta = _servico(manual_pdf, gerador).responder(
+        "how to create a guest network for ana@empresa.com"
+    )
+
+    assert resposta.texto == "Use ana@empresa.com as the guest contact [1]."
+
+
+def test_recusa_tambem_informa_o_que_foi_mascarado(manual_pdf):
+    resposta = _servico(manual_pdf, GeradorFalso(prompt.SEM_RESPOSTA)).responder(
+        f"guest network price for cpf {CPF}"
+    )
+
+    assert not resposta.respondida
+    assert resposta.dados_mascarados == {"CPF": 1}
+    assert CPF not in resposta.texto
+
+
+def test_busca_recebe_a_pergunta_mascarada(manual_pdf, monkeypatch):
+    servico = _servico(manual_pdf, GeradorFalso())
+    recebidas = []
+    original = servico._indice.buscar
+
+    def _espiar(pergunta, k):
+        recebidas.append(pergunta)
+        return original(pergunta, k)
+
+    monkeypatch.setattr(servico._indice, "buscar", _espiar)
+
+    servico.responder(f"how to create a guest network {CPF}")
+
+    assert recebidas == ["how to create a guest network [CPF_1]"]

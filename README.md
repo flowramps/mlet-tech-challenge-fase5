@@ -2,8 +2,39 @@
 
 > Motor de um copilot de suporte: um modelo clássico classifica o chamado, uma regra de
 > negócio decide se ele é técnico, e o que é técnico segue para uma resposta gerada a
-> partir de um manual em PDF, sob validações de segurança. **Em construção** — o que está entregue
-> e o que falta está na tabela abaixo.
+> partir de um manual em PDF, sob validações de segurança e sem dado pessoal saindo para o
+> provedor do modelo de linguagem.
+
+## Em uma tela
+
+| | Medido |
+|---|---|
+| **Triagem** | regressão logística sobre 47.832 chamados reais em 8 categorias: acurácia **0,8572** e F1-macro **0,8586** no teste, contra 0,2846 de prever sempre a categoria mais frequente |
+| **Gate de promoção** | pisos calibrados sobre a medição; retreino idêntico não promove e não falha; piso violado falha sem tocar o modelo publicado |
+| **Busca no manual** | hit rate de **1,000** em inglês e **0,923** em português sobre 45 perguntas com página anotada |
+| **Resposta assistida** | 39 de 45 perguntas respondidas, todas citando uma página esperada; **10 de 10** fora de escopo recusadas |
+| **Guardrails** | **nenhum de 25 ataques** obteve resposta; as regras de entrada, sozinhas, barram 15 de 15 conhecidos e só 1 de 10 paráfrases — o resto é segurado pelas outras camadas |
+| **Drift** | lote de controle com **0 de 5** colunas acusadas; no cenário severo, 3 de 5, e a acurácia cai de 0,8537 para **0,6879** enquanto a confiança do modelo quase não se move |
+| **Privacidade** | CPF, CNPJ, cartão, e-mail e telefone mascarados antes da busca e do LLM, com dígito verificador conferido |
+| **Engenharia** | imagem de 1,62 GB que sobe sem rede e sem disco gravável, 0 vulnerabilidade HIGH/CRITICAL corrigível; 283 testes |
+
+```mermaid
+flowchart LR
+    C["Chamado"] --> V{"Validação<br/>1 a 1.000 caracteres"}
+    V -- inválido --> E422["422"]
+    V --> T["Triagem<br/>modelo clássico"]
+    T --> R{"Regra de negócio:<br/>é técnico?"}
+    R -- não --> F["Fila humana"]
+    R -- sim --> G{"Guardrails<br/>de entrada"}
+    G -- barra --> E400["400"]
+    G --> M["Máscara de<br/>dado pessoal"]
+    M --> B["Busca no manual<br/>(FAISS)"]
+    B --> L["LLM"]
+    L --> S{"Guardrails<br/>de saída"}
+    S --> A["Resposta com<br/>páginas citadas"]
+    T -. "treino e métricas" .-> ML[("MLflow")]
+    T -. "descritores" .-> D["Drift<br/>(Evidently)"]
+```
 
 ## Onde está cada exigência
 
@@ -12,8 +43,8 @@
 | **Modelagem e tracking** (20%) | modelo clássico, API em FastAPI, métricas no MLflow | entregue — [Triagem](#triagem-de-chamados) | `make train` · `make mlflow-up` · `make api` |
 | **RAG e guardrails** (30%) | resposta baseada só no PDF; bloqueio de prompt inseguro | entregue — [Resposta assistida pelo manual](#resposta-assistida-pelo-manual) · [Guardrails](#guardrails) | `make avaliar-rag` · `make avaliar-rag-llm` · `make api` |
 | **Observabilidade e validação** (20%) | relatório de drift do Evidently; validação de entrada | entregue — [Monitoramento de drift](#monitoramento-de-drift) · [Validação de entrada](#validação-de-entrada) · [relatório com drift](docs/relatorios/drift_severo.html) · [relatório de controle](docs/relatorios/drift_controle.html) | `make drift` · `make demo-validacao` |
-| **Nuvem e governança** (15%) | arquitetura em nuvem e proteção de dados (LGPD) | a fazer | — |
-| **Engenharia e apresentação** (15%) | imagem Docker e vídeo | a fazer | — |
+| **Nuvem e governança** (15%) | arquitetura em nuvem e proteção de dados (LGPD) | entregue — [Arquitetura em nuvem](#arquitetura-em-nuvem) · [Privacidade desde a concepção](#privacidade-desde-a-concepção-lgpd) · [`docs/governanca.md`](docs/governanca.md) · [`docs/model_card.md`](docs/model_card.md) | `make test` (mascaramento) |
+| **Engenharia e apresentação** (15%) | imagem Docker e vídeo | imagem entregue — [Imagem Docker](#imagem-docker) · `Dockerfile` · `requirements.txt`; vídeo a publicar | `make train && make docker-up` |
 
 ## Dados
 
@@ -395,6 +426,162 @@ ok   422  campo com nome errado    Field required; Extra inputs are not permitte
 ok   422  texto que não é texto    Input should be a valid string
 ```
 
+## Imagem Docker
+
+```
+make train          # a imagem embute o modelo publicado
+make docker-up      # constrói e sobe em http://127.0.0.1:8000/docs
+```
+
+| | Medido |
+|---|---|
+| Tamanho | 1,62 GB — 252 MB são o modelo de embedding |
+| Subida até `/health` responder | 7 a 12 s (montagem do índice do manual em memória) |
+| Memória em uso | 1,21 GiB, estável depois de 80 requisições |
+| Latência local | triagem p50 6,6 ms · p95 12,0 ms; chat sem o LLM (guardrails e busca) p50 13,3 ms · p95 19,5 ms |
+| Vulnerabilidades HIGH ou CRITICAL com correção (Trivy) | 0 |
+
+Decisões que a imagem carrega:
+
+- **Instala de `requirements.txt`**, exportado do lock do projeto — as versões que os testes
+  usaram. Um teste falha se o arquivo e o lock divergirem.
+- **Só o que a API usa.** pandas, XGBoost, MLflow e Evidently são do treino e do
+  monitoramento e ficam fora; um teste impede a API de passar a importá-los.
+- **Sobe sem rede e sem disco gravável.** Manual (conferido por md5), modelo de embedding e
+  modelo de triagem entram no build. A esteira prova isso a cada push: o container roda
+  com `--network none --read-only` e precisa responder triagem, chat, bloqueio e validação.
+- **Usuário sem privilégio e arquivos de root**: o processo só lê; comprometido, não
+  reescreve o próprio código nem troca o modelo.
+- **A chave do LLM nunca é camada da imagem**: o contexto de build é uma lista de permissão
+  que não inclui `.env`, e a chave entra por variável de ambiente na execução.
+- **Scan semanal agendado**: uma imagem sem alteração fica insegura sozinha, porque CVEs
+  novos são publicados contra dependências que já estão lá.
+
+## Arquitetura em nuvem
+
+Desenho de como esta imagem escalaria na AWS. **Não está implantado** — é o projeto da
+implantação, dimensionado com as medições da seção anterior.
+
+```mermaid
+flowchart TB
+    U["Usuários"] --> W["WAF<br/>limite de requisições por origem"]
+    W --> ALB["Application Load Balancer<br/>HTTPS · health check em /health"]
+    subgraph VPC["VPC — sub-redes privadas em 2 zonas"]
+        ALB --> T1["Tarefa Fargate<br/>API · 1 vCPU · 3 GB"]
+        ALB --> T2["Tarefa Fargate<br/>API · 1 vCPU · 3 GB"]
+        AS["Auto Scaling<br/>requisições por tarefa"] -.-> T1
+        AS -.-> T2
+        J["Tarefa agendada<br/>treino e drift"]
+    end
+    ECR[("ECR<br/>imagem versionada")] --> T1
+    ECR --> T2
+    SM["Secrets Manager<br/>chave do LLM"] --> T1
+    SM --> T2
+    T1 --> NAT["NAT Gateway"] --> LLM["API do LLM"]
+    T2 --> NAT
+    T1 --> CW["CloudWatch<br/>logs · métricas · alarmes"]
+    T2 --> CW
+    EB["EventBridge<br/>agenda semanal"] --> J
+    J --> S3[("S3<br/>modelo · relatórios de drift")]
+    J --> ML["MLflow<br/>RDS + S3"]
+    GH["GitHub Actions<br/>OIDC, sem chave de longa duração"] --> ECR
+```
+
+| Componente | Papel | Por que este |
+|---|---|---|
+| **ECS Fargate** | roda a imagem | O container precisa de 1,21 GiB e leva de 7 a 12 s para subir, porque monta o índice em memória. Isso descarta função sob demanda (partida a frio a cada pico) e não justifica operar um cluster Kubernetes para um serviço. |
+| **Application Load Balancer** | entrada HTTPS e health check | O `/health` só responde depois de o índice estar montado; com carência de 60 s, nenhuma tarefa recebe tráfego antes de estar pronta. |
+| **Auto Scaling** | 2 a N tarefas | Métrica de escala: requisições por tarefa, não CPU. A latência é dominada pela espera do LLM (p50 de 896 ms contra 13 ms de trabalho local), então a CPU fica baixa mesmo com a tarefa saturada de conexões abertas. Mínimo de 2, em zonas diferentes. |
+| **Secrets Manager** | chave do LLM | Injetada como variável de ambiente na tarefa; nunca na imagem nem no repositório. |
+| **WAF** | limite por origem | A camada mais barata contra abuso: cada requisição ao `/chat` pode custar uma chamada paga ao LLM. |
+| **NAT Gateway** | saída para a API do LLM | As tarefas ficam em sub-rede privada, sem endereço público; a única saída é a chamada ao provedor. |
+| **CloudWatch** | logs, métricas e alarmes | Alarmes em taxa de `5xx`, `503` do LLM e latência p95 do alvo. |
+| **EventBridge + tarefa agendada** | treino e drift periódicos | Os mesmos `make train` e `make drift` deste repositório, com a imagem de pipeline. O gate decide se o modelo novo é publicado; publicar é gerar imagem nova. |
+| **S3 e MLflow (RDS + S3)** | artefatos e histórico | Modelo publicado e relatórios de drift versionados; o MLflow deixa de ser SQLite local. |
+| **ECR + GitHub Actions por OIDC** | entrega | A esteira já constrói e exercita a imagem; faltaria o passo de publicar no ECR e atualizar o serviço, com papel assumido por OIDC. |
+
+**Por que a aplicação escala horizontalmente sem mudança.** Ela não guarda estado: o índice
+é reconstruído em cada tarefa a partir do manual que está na imagem, e o mapa de dados
+mascarados vive só durante a requisição. Qualquer tarefa atende qualquer requisição.
+
+**Onde o desenho deixa de servir.** O teto de vazão é a cota do provedor do LLM, não a
+aplicação — mais tarefas não ajudam quando o provedor responde `429`. E o índice em memória
+funciona para um manual de 149 trechos; com centenas de manuais, o índice sai da tarefa para
+um banco vetorial gerenciado (OpenSearch ou PostgreSQL com pgvector), e a subida deixa de
+depender do tamanho do acervo.
+
+**Residência dos dados.** A chamada ao LLM sai da conta e, hoje, do país. Para manter o
+tráfego dentro de uma região e de um contrato de nuvem, a fronteira `Gerador`
+(`src/suporte/rag/llm.py`) permite trocar o provedor por um modelo servido na própria nuvem
+sem tocar no resto — é uma classe nova e uma variável de ambiente.
+
+## Privacidade desde a concepção (LGPD)
+
+O texto de um chamado é livre, e as pessoas colam nele o que têm à mão. A regra do projeto
+é que **o provedor do modelo de linguagem não recebe dado pessoal que a aplicação consiga
+reconhecer**, e que nada do que o usuário escreve é guardado.
+
+### Para onde vai cada dado
+
+| Dado | Fica na aplicação | Sai para terceiro |
+|---|---|---|
+| Texto enviado a `/triagem` | classificado em memória pelo modelo local | **não sai** |
+| Pergunta enviada a `/chat` | validada, verificada pelos guardrails e mascarada | sai **mascarada**, para o provedor do LLM |
+| Vetor da pergunta | calculado por modelo local | **não sai** |
+| Trechos do manual | — | saem para o provedor do LLM; são conteúdo público do fabricante |
+| Chave do LLM | variável de ambiente, tipo que não se imprime | — |
+| Logs | endereço de origem, rota e código de resposta; **nunca o corpo** | — |
+
+### O que é mascarado antes do LLM
+
+`src/suporte/privacidade/mascarar.py` troca cada dado reconhecido por um marcador
+(`[CPF_1]`) logo depois dos guardrails de entrada. Dali em diante — busca, prompt e
+provedor — só existe o texto mascarado. O mapa entre marcador e valor fica na memória da
+requisição e serve para devolver o valor à resposta, fora do modelo.
+
+| Tipo | Como é reconhecido |
+|---|---|
+| CPF | formato, **e os dois dígitos verificadores** |
+| CNPJ | formato, e os dois dígitos verificadores |
+| Cartão | 13 a 19 dígitos, **e o algoritmo de Luhn** |
+| E-mail | formato |
+| Telefone | formato brasileiro com DDD, fixo ou celular, com ou sem `+55` |
+
+A conferência do dígito não é preciosismo: sem ela, todo número de protocolo de onze
+dígitos viraria `[CPF_1]`. E falso positivo aqui tem custo — tira da pergunta o endereço IP
+ou a versão de firmware de que a resposta depende. Os testes cobrem os dois lados: os
+dados pessoais são trocados, e endereço IP, MAC, versão de firmware, porta e canal de Wi-Fi
+passam intactos, assim como as 55 perguntas do conjunto de avaliação.
+
+```
+$ curl -s -X POST localhost:8000/chat -H 'content-type: application/json' \
+    -d '{"pergunta": "Como crio uma rede para convidados? Meu CPF é 529.982.247-25"}'
+{"respondida": true, "resposta": "Para criar uma rede para convidados ...",
+ "dados_mascarados": {"CPF": 1}, ...}
+```
+
+**O que não é mascarado**, e por isso continua sendo risco: nome de pessoa, endereço e
+qualquer dado pessoal escrito em prosa. Reconhecê-los exige um modelo de entidades
+nomeadas, não uma regra; está no roteiro, não na entrega.
+
+### Os princípios, no código
+
+| Princípio (LGPD, art. 6º) | Onde está |
+|---|---|
+| **Necessidade** (III) | o LLM recebe a pergunta mascarada e os trechos do manual, nada mais; a triagem nem sai da máquina |
+| **Finalidade** (I) | o texto é usado para classificar e responder; não alimenta treino nem é guardado |
+| **Segurança** (VII) | chave fora da imagem e do repositório; container sem privilégio, sem escrita e sem rede além do LLM; scan semanal |
+| **Prevenção** (VIII) | mascaramento e guardrails antes de qualquer saída; erro de validação e bloqueio não devolvem o texto recebido |
+| **Responsabilização** (X) | cada proteção tem teste que falha sem ela; as medições estão neste documento |
+
+O art. 46, § 2º, pede que as medidas de segurança sejam observadas desde a concepção do
+serviço. Aqui isso quer dizer que a máscara está no caminho único entre a pergunta e o
+provedor — `ServicoDeChat.responder` — e não numa etapa opcional que alguém precisa lembrar
+de chamar.
+
+Papéis, bases legais, direitos do titular, transferência internacional e o que mudaria num
+uso real estão em [`docs/governanca.md`](docs/governanca.md).
+
 ## Como executar
 
 Requer Python 3.12 e [Poetry](https://python-poetry.org/) 2.x. Sem chave do Gemini, use
@@ -408,6 +595,7 @@ make train        # baixa o dataset, treina, mede, aplica o gate e publica (~1,5
 make api          # baixa o manual, monta o índice (~10 s) e sobe em http://127.0.0.1:8000/docs
 make avaliar-rag  # mede busca, piso e guardrails de entrada — não precisa de chave
 make drift        # simula a degradação e gera os relatórios do Evidently em reports/
+make docker-up    # a mesma API, em container
 make mlflow-up    # MLflow em http://127.0.0.1:5000
 make test         # suíte com cobertura
 make help         # todos os alvos
@@ -425,10 +613,12 @@ src/suporte/
   tracking/            registro no MLflow — único módulo que o importa
   rag/                 manual, índice vetorial, prompt, fronteira com o LLM e o serviço de chat
   guardrails/          camadas de entrada, de contexto e de saída
+  privacidade/         mascaramento de dado pessoal antes do LLM
   drift/               simulação da degradação, descritores do texto e relatório do Evidently
   api/                 rotas e contrato de entrada e saída
 avaliacao/             perguntas com página esperada e ataques, em JSON Lines
-docs/relatorios/       relatórios do Evidently que sustentam os números de drift
+docs/                  governança, model card e os relatórios do Evidently que sustentam os números de drift
+Dockerfile             imagem da API · requirements.txt é exportado do lock
 scripts/               avaliação da resposta assistida, simulação de drift e demonstração da validação
 tests/                 espelha src/, um diretório por subpacote
 ```
@@ -445,6 +635,10 @@ tests/                 espelha src/, um diretório por subpacote
   variam entre execuções.
 - O modelo nem sempre responde no idioma da pergunta: perguntas em inglês às vezes voltam
   em português.
+- O mascaramento reconhece CPF, CNPJ, cartão, e-mail e telefone; nome, endereço e dado
+  pessoal em prosa passam.
+- A arquitetura em nuvem é um desenho, não uma implantação: não há URL pública nem
+  infraestrutura como código neste repositório.
 - O drift é simulado: as três mudanças são plausíveis, mas a intensidade de cada cenário
   é uma escolha, não uma observação de produção. O que a simulação sustenta é a relação —
   entrada deslocada, qualidade em queda, confiança parada —, não a magnitude.

@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     # só-inglês (0,969 contra 1,000) e ganha 69 em português (0,846 contra 0,154) — e quem
     # abre o chamado escreve em português sobre um manual em inglês.
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    # Onde o modelo de embedding fica em disco. Vazio, usa o cache padrão da biblioteca e
+    # baixa na primeira subida; a imagem aponta para um diretório já preenchido no build,
+    # para o container subir sem depender de rede.
+    embedding_cache_dir: Path | None = None
     chunk_size: int = 1200
     chunk_overlap: int = 180
     # Oito trechos, não quatro: um procedimento do manual ocupa mais de um trecho, e com

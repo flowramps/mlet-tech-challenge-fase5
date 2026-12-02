@@ -1,0 +1,11 @@
+# O contexto de build leva só o que a imagem usa. `.env` fica fora de propósito: a chave do
+# LLM entra por variável de ambiente na execução e nunca vira camada da imagem.
+*
+!requirements.txt
+!pyproject.toml
+!README.md
+!src/
+!models/
+models/candidatos/
+models/candidate.joblib
+**/__pycache__/

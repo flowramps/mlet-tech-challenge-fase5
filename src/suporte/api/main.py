@@ -101,6 +101,7 @@ def _apresentar(resposta: Resposta) -> RespostaDoChat:
         ],
         motivo_da_recusa=resposta.motivo_da_recusa,
         trechos_descartados=resposta.trechos_descartados,
+        dados_mascarados=resposta.dados_mascarados,
         uso=Uso(
             modelo=resposta.modelo,
             chamou_llm=resposta.chamou_llm,
