@@ -9,7 +9,6 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
-from xgboost import XGBClassifier
 
 from suporte.schema import CATEGORIAS
 
@@ -35,6 +34,11 @@ def _logreg(seed: int) -> Pipeline:
 
 
 def _xgboost(seed: int) -> Pipeline:
+    # Import dentro da função: só o treino precisa do XGBoost. A API carrega este módulo
+    # para desserializar o modelo publicado e, com o import no topo, a imagem de inferência
+    # teria de levar a biblioteca inteira mesmo servindo uma regressão logística.
+    from xgboost import XGBClassifier
+
     # Vocabulário menor e histograma grosso (max_bin=64): medido, a configuração cheia
     # (50 mil termos, 300 árvores) levou 363 s para ganhar 0,004 de F1-macro sobre esta,
     # que treina em cerca de um minuto — custo que a esteira pagaria a cada push.
