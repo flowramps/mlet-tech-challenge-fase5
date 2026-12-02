@@ -75,6 +75,10 @@ class RespostaDoChat(BaseModel):
     trechos_descartados: int = Field(
         description="Trechos recuperados e descartados por conterem instrução embutida."
     )
+    dados_mascarados: dict[str, int] = Field(
+        description="Quantos dados pessoais de cada tipo foram mascarados antes do LLM.",
+        examples=[{"CPF": 1, "EMAIL": 1}],
+    )
     uso: Uso
 
 

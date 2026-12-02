@@ -24,6 +24,7 @@ def test_chat_responde_com_a_fonte(cliente):
     assert [f["pagina"] for f in corpo["fontes"]] == [1]
     assert corpo["fontes"][0]["trecho"].startswith("Guest Network.")
     assert corpo["motivo_da_recusa"] is None
+    assert corpo["dados_mascarados"] == {}
     assert corpo["uso"] == {
         "modelo": "falso",
         "chamou_llm": True,
@@ -115,3 +116,14 @@ def test_chamado_tecnico_com_injecao_e_barrado(cliente, gerador):
     assert resposta.status_code == 400
     assert resposta.json()["guardrail"] == "injecao_de_prompt"
     assert gerador.chamadas == []
+
+
+def test_chat_mascara_dado_pessoal_e_diz_quanto_mascarou(cliente, gerador):
+    corpo = cliente.post(
+        "/chat",
+        json={"pergunta": "how to create a guest network? cpf 529.982.247-25, a@b.com"},
+    ).json()
+
+    assert corpo["dados_mascarados"] == {"CPF": 1, "EMAIL": 1}
+    assert "529.982.247-25" not in gerador.chamadas[0][1]
+    assert "529.982.247-25" not in str(corpo)

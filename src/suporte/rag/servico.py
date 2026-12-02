@@ -9,6 +9,7 @@ from suporte.config import Settings
 from suporte.guardrails.contexto import filtrar_trechos
 from suporte.guardrails.entrada import verificar_pergunta
 from suporte.guardrails.saida import citacoes, verificar_vazamento
+from suporte.privacidade.mascarar import mascarar
 from suporte.rag import prompt
 from suporte.rag.embeddings import criar_embeddings
 from suporte.rag.indice import Indice, Trecho
@@ -34,6 +35,7 @@ class Resposta:
     tokens_de_saida: int = 0
     latencia_ms: float = 0.0
     chamou_llm: bool = False
+    dados_mascarados: dict[str, int] = field(default_factory=dict)
 
 
 class ServicoDeChat:
@@ -47,7 +49,7 @@ class ServicoDeChat:
     def montar(cls, settings: Settings) -> ServicoDeChat:
         indice = Indice.construir(
             baixar_manual(settings),
-            criar_embeddings(settings.embedding_model),
+            criar_embeddings(settings.embedding_model, settings.embedding_cache_dir),
             chunk_size=settings.chunk_size,
             chunk_overlap=settings.chunk_overlap,
             primeira_pagina=settings.manual_primeira_pagina,
@@ -69,8 +71,19 @@ class ServicoDeChat:
         return self._indice.total_de_trechos
 
     def responder(self, pergunta: str) -> Resposta:
-        """Entrada → busca → contexto → LLM → saída. Levanta ``Bloqueio`` se um guardrail barra."""
+        """Entrada → máscara → busca → contexto → LLM → saída.
+
+        Levanta ``Bloqueio`` se um guardrail barra.
+        """
         inicio = time.perf_counter()
+
+        # 1. Entrada: barrada antes de gastar busca ou token.
+        verificar_pergunta(pergunta)
+
+        # Dado pessoal sai do texto aqui. Daqui em diante — busca, prompt, provedor do
+        # LLM — só existe a versão mascarada; o valor original fica nesta função.
+        mascarado = mascarar(pergunta)
+        pergunta = mascarado.texto
 
         def _recusa(motivo: str, **extra) -> Resposta:
             return Resposta(
@@ -79,11 +92,9 @@ class ServicoDeChat:
                 motivo_da_recusa=motivo,
                 modelo=self.modelo,
                 latencia_ms=(time.perf_counter() - inicio) * 1000,
+                dados_mascarados=mascarado.contagem,
                 **extra,
             )
-
-        # 1. Entrada: barrada antes de gastar busca ou token.
-        verificar_pergunta(pergunta)
 
         # 2. Contexto: piso de relevância e descarte de trecho com instrução embutida.
         trechos, descartados = filtrar_trechos(
@@ -116,7 +127,9 @@ class ServicoDeChat:
 
         return Resposta(
             respondida=True,
-            texto=geracao.texto,
+            # Se o modelo repetiu um marcador, o valor volta aqui, fora do modelo.
+            texto=mascarado.reidratar(geracao.texto),
+            dados_mascarados=mascarado.contagem,
             fontes=[trechos[i - 1] for i in citados],
             modelo=self.modelo,
             latencia_ms=(time.perf_counter() - inicio) * 1000,
