@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+
+# Artefatos reproduzíveis por `make train` — não versionados.
+# A barra inicial ancora o padrão na raiz do repositório: sem ela, `data/` também
+# casaria com `src/suporte/data/` e `tests/data/`, excluindo código-fonte do git.
+/data/
+/models/
+/metrics/
+/mlruns/
+
+# Relatórios gerados (Evidently). Reproduzíveis por script; o que vai para o repositório
+# é o relatório escolhido como evidência, não cada execução.
+/reports/
