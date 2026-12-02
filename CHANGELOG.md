@@ -3,6 +3,20 @@
 Uma versão por etapa entregue. Cada etapa entra por um pull request com CI verde. Os
 números citados abaixo são os medidos na própria etapa; os atuais estão no README.
 
+## [0.4.0] — imagem Docker, privacidade e documentação de nuvem e governança
+
+### Adicionado
+- Mascaramento de CPF, CNPJ, cartão, e-mail e telefone antes da busca e do LLM, com
+  conferência de dígito verificador e reidratação fora do modelo.
+- `Dockerfile` e `requirements.txt` (exportado do lock): imagem de 1,62 GB que sobe sem
+  rede e sem disco gravável, com usuário sem privilégio.
+- Job de build na esteira, com o container exercitado sem rede, e scan semanal com Trivy.
+- Arquitetura em nuvem e privacidade desde a concepção no README; `docs/governanca.md` e
+  `docs/model_card.md`.
+
+### Alterado
+- pandas e XGBoost passam ao grupo do pipeline: a API não os carrega e a imagem não os leva.
+
 ## [0.3.0] — monitoramento de drift e validação de entrada
 
 ### Adicionado
