@@ -1,6 +1,6 @@
 # Interface do projeto: o README manda rodar `make X` e `make help` lista tudo.
 
-.PHONY: help install lint format test data train mlflow-up api
+.PHONY: help install lint format test data train mlflow-up api manual avaliar-rag avaliar-rag-llm
 
 help:             ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -33,3 +33,12 @@ mlflow-up:        ## Sobe o servidor local do MLflow sobre o mesmo banco que `ma
 
 api:              ## Sobe a API localmente (documentação interativa em /docs)
 	poetry run uvicorn suporte.api.main:app --host 127.0.0.1 --port 8000 --reload
+
+manual:           ## Baixa o manual em PDF e confere o md5
+	poetry run python -m suporte.rag.manual
+
+avaliar-rag:      ## Mede a busca, o piso de relevância e os guardrails de entrada (sem credencial)
+	poetry run python scripts/avaliar_rag.py
+
+avaliar-rag-llm:  ## Idem, e envia perguntas e ataques ao LLM configurado (~7 min na faixa gratuita)
+	poetry run python scripts/avaliar_rag.py --llm

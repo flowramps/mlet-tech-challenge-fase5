@@ -24,15 +24,16 @@ ALIAS_PUBLICADO = "champion"
 _ESCALARES = ("acuracia", "f1_macro", "f1_ponderado", "recall_tecnico")
 
 
-def configurar(settings: Settings) -> None:
+def configurar(settings: Settings, *, experimento: str | None = None) -> None:
+    experimento = experimento or settings.mlflow_experimento
     settings.mlruns_dir.mkdir(parents=True, exist_ok=True)
     mlflow.set_tracking_uri(settings.mlflow_tracking_uri)
-    if mlflow.get_experiment_by_name(settings.mlflow_experimento) is None:
+    if mlflow.get_experiment_by_name(experimento) is None:
         mlflow.create_experiment(
-            settings.mlflow_experimento,
+            experimento,
             artifact_location=(settings.mlruns_dir / "artifacts").resolve().as_uri(),
         )
-    mlflow.set_experiment(settings.mlflow_experimento)
+    mlflow.set_experiment(experimento)
 
 
 @contextmanager

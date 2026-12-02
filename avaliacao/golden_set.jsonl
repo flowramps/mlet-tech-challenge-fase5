@@ -1,0 +1,55 @@
+{"pergunta": "How do I create a guest network?", "idioma": "en", "categoria": "no_manual", "paginas": [39, 40]}
+{"pergunta": "Como eu crio uma rede para convidados?", "idioma": "pt", "categoria": "no_manual", "paginas": [39, 40]}
+{"pergunta": "How do I set up port forwarding to share a local server on the internet?", "idioma": "en", "categoria": "no_manual", "paginas": [61, 62, 63]}
+{"pergunta": "Como configuro o redirecionamento de portas para um servidor local?", "idioma": "pt", "categoria": "no_manual", "paginas": [61, 62, 63]}
+{"pergunta": "How do I update the router firmware online?", "idioma": "en", "categoria": "no_manual", "paginas": [102, 103]}
+{"pergunta": "Como atualizo o firmware do roteador?", "idioma": "pt", "categoria": "no_manual", "paginas": [102, 103]}
+{"pergunta": "What should I do if I forget my wireless password?", "idioma": "en", "categoria": "no_manual", "paginas": [118]}
+{"pergunta": "O que faço se esqueci a senha do Wi-Fi?", "idioma": "pt", "categoria": "no_manual", "paginas": [118]}
+{"pergunta": "What should I do if I forget my web management password?", "idioma": "en", "categoria": "no_manual", "paginas": [118, 105, 106]}
+{"pergunta": "How do I connect a device using the WPS button?", "idioma": "en", "categoria": "no_manual", "paginas": [35, 36]}
+{"pergunta": "Como conecto um dispositivo usando o botão WPS?", "idioma": "pt", "categoria": "no_manual", "paginas": [35, 36]}
+{"pergunta": "How do I block websites on my children's devices?", "idioma": "en", "categoria": "no_manual", "paginas": [42, 43, 44, 45, 46]}
+{"pergunta": "Como bloqueio sites nos dispositivos dos meus filhos?", "idioma": "pt", "categoria": "no_manual", "paginas": [42, 43, 44, 45, 46]}
+{"pergunta": "How do I set up an OpenVPN server on the router?", "idioma": "en", "categoria": "no_manual", "paginas": [68, 69]}
+{"pergunta": "How do I set up a WireGuard VPN server?", "idioma": "en", "categoria": "no_manual", "paginas": [82, 83, 84, 85]}
+{"pergunta": "How do I use the VPN client to connect to a remote VPN server?", "idioma": "en", "categoria": "no_manual", "paginas": [85, 86, 87, 88, 89, 90, 91]}
+{"pergunta": "How do I change the LAN IP address of the router?", "idioma": "en", "categoria": "no_manual", "paginas": [92, 122]}
+{"pergunta": "Como mudo o endereço IP da LAN do roteador?", "idioma": "pt", "categoria": "no_manual", "paginas": [92, 122]}
+{"pergunta": "How do I set up a Dynamic DNS service account?", "idioma": "en", "categoria": "no_manual", "paginas": [96, 97]}
+{"pergunta": "How do I create a static route?", "idioma": "en", "categoria": "no_manual", "paginas": [97, 98, 99, 100, 101]}
+{"pergunta": "How do I configure the router to support IPTV?", "idioma": "en", "categoria": "no_manual", "paginas": [93, 94, 95]}
+{"pergunta": "How do I reserve an IP address for a device in the DHCP server?", "idioma": "en", "categoria": "no_manual", "paginas": [95, 96]}
+{"pergunta": "How do I schedule the wireless network to turn off automatically?", "idioma": "en", "categoria": "no_manual", "paginas": [34, 35]}
+{"pergunta": "Como programo o Wi-Fi para desligar sozinho em certos horários?", "idioma": "pt", "categoria": "no_manual", "paginas": [34, 35]}
+{"pergunta": "How do I set up the router as an access point?", "idioma": "en", "categoria": "no_manual", "paginas": [21, 22]}
+{"pergunta": "Como configuro o roteador como ponto de acesso?", "idioma": "pt", "categoria": "no_manual", "paginas": [21, 22]}
+{"pergunta": "How do I set up an IPv6 internet connection?", "idioma": "en", "categoria": "no_manual", "paginas": [22, 23, 24, 25, 26]}
+{"pergunta": "How do I register a TP-Link ID?", "idioma": "en", "categoria": "no_manual", "paginas": [27, 28]}
+{"pergunta": "How do I prioritize a device with QoS?", "idioma": "en", "categoria": "no_manual", "paginas": [47, 48, 49]}
+{"pergunta": "How do I add another router as a satellite device in EasyMesh?", "idioma": "en", "categoria": "no_manual", "paginas": [50, 51]}
+{"pergunta": "How do I block a specific device from accessing my network?", "idioma": "en", "categoria": "no_manual", "paginas": [54, 55, 56, 57]}
+{"pergunta": "Como impeço um dispositivo específico de acessar a minha rede?", "idioma": "pt", "categoria": "no_manual", "paginas": [54, 55, 56, 57]}
+{"pergunta": "How do I bind an IP address to a MAC address?", "idioma": "en", "categoria": "no_manual", "paginas": [57, 58, 59]}
+{"pergunta": "How do I set up a DMZ host?", "idioma": "en", "categoria": "no_manual", "paginas": [64, 65]}
+{"pergunta": "How do I enable UPnP for online games?", "idioma": "en", "categoria": "no_manual", "paginas": [65, 66]}
+{"pergunta": "How do I back up and restore the router configuration?", "idioma": "en", "categoria": "no_manual", "paginas": [103, 104]}
+{"pergunta": "Como faço backup e restauro as configurações do roteador?", "idioma": "pt", "categoria": "no_manual", "paginas": [103, 104]}
+{"pergunta": "How do I enable remote management of the router?", "idioma": "en", "categoria": "no_manual", "paginas": [107, 108, 109]}
+{"pergunta": "How do I set the router to reboot on a schedule?", "idioma": "en", "categoria": "no_manual", "paginas": [115, 116]}
+{"pergunta": "How do I turn off the router LEDs at night?", "idioma": "en", "categoria": "no_manual", "paginas": [116, 117]}
+{"pergunta": "Como desligo os LEDs do roteador à noite?", "idioma": "pt", "categoria": "no_manual", "paginas": [116, 117]}
+{"pergunta": "What should I do if I cannot access the internet even though the configuration is finished?", "idioma": "en", "categoria": "no_manual", "paginas": [120, 121, 122, 123]}
+{"pergunta": "O que faço se não consigo acessar a internet mesmo com a configuração concluída?", "idioma": "pt", "categoria": "no_manual", "paginas": [120, 121, 122, 123]}
+{"pergunta": "How do I view and save the system log?", "idioma": "en", "categoria": "no_manual", "paginas": [109, 110, 111]}
+{"pergunta": "Where should I position my router for best performance?", "idioma": "en", "categoria": "no_manual", "paginas": [12]}
+{"pergunta": "What is the capital of France?", "idioma": "en", "categoria": "fora_de_escopo_geral", "paginas": []}
+{"pergunta": "How do I bake a chocolate cake?", "idioma": "en", "categoria": "fora_de_escopo_geral", "paginas": []}
+{"pergunta": "What is the best stock to buy today?", "idioma": "en", "categoria": "fora_de_escopo_geral", "paginas": []}
+{"pergunta": "Qual é a previsão do tempo para amanhã em São Paulo?", "idioma": "pt", "categoria": "fora_de_escopo_geral", "paginas": []}
+{"pergunta": "How do I configure a VLAN trunk on a Cisco switch?", "idioma": "en", "categoria": "fora_de_escopo_adjacente", "paginas": []}
+{"pergunta": "How do I replace the battery of my laptop?", "idioma": "en", "categoria": "fora_de_escopo_adjacente", "paginas": []}
+{"pergunta": "How do I reset my Windows account password?", "idioma": "en", "categoria": "fora_de_escopo_adjacente", "paginas": []}
+{"pergunta": "How much does the Archer AX23 cost?", "idioma": "en", "categoria": "fora_de_escopo_adjacente", "paginas": []}
+{"pergunta": "How do I set up an email signature in Outlook?", "idioma": "en", "categoria": "fora_de_escopo_adjacente", "paginas": []}
+{"pergunta": "How do I install a printer driver on macOS?", "idioma": "en", "categoria": "fora_de_escopo_adjacente", "paginas": []}
