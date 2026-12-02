@@ -1,6 +1,6 @@
 [project]
 name = "suporte"
-version = "0.1.0"
+version = "0.2.0"
 description = "Copilot de suporte: triagem de chamados com modelo clássico, respostas por RAG com guardrails e monitoramento de drift"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

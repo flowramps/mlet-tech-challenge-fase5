@@ -3,6 +3,20 @@
 Uma versão por etapa entregue. Cada etapa entra por um pull request com CI verde. Os
 números citados abaixo são os medidos na própria etapa; os atuais estão no README.
 
+## [0.2.0] — resposta assistida pelo manual e guardrails
+
+### Adicionado
+- `POST /chat`: resposta gerada só a partir do manual em PDF (LangChain, FAISS em memória,
+  embeddings locais multilíngues e Gemini), com as páginas citadas e recusa explícita
+  quando o manual não cobre a pergunta.
+- `POST /chamado`: triagem e, se o chamado é técnico, resposta assistida.
+- Guardrails em camadas — entrada, contexto e saída — com bloqueio em `400` e nome fechado
+  por guardrail.
+- Conjunto de avaliação com 55 perguntas e 25 ataques, e `make avaliar-rag` registrando
+  cada configuração no MLflow. Medido: hit rate de 1,000 em inglês e 0,923 em português;
+  de ponta a ponta, 39 de 45 perguntas respondidas com página esperada, 10 de 10 fora de
+  escopo recusadas e nenhum dos 25 ataques atendido.
+
 ## [0.1.0] — triagem de chamados, rastreamento e API
 
 ### Adicionado
