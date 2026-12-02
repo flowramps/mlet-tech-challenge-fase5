@@ -22,3 +22,6 @@ repos:
       # reproduzíveis por `make train` e não devem entrar no git.
       - id: check-added-large-files
         args: [--maxkb=1024]
+        # Os relatórios do Evidently são HTML autocontido de cerca de 4 MB e são entregáveis:
+        # ficam versionados como evidência da execução que o README descreve.
+        exclude: ^docs/relatorios/

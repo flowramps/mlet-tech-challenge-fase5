@@ -1,6 +1,6 @@
 # Interface do projeto: o README manda rodar `make X` e `make help` lista tudo.
 
-.PHONY: help install lint format test data train mlflow-up api manual avaliar-rag avaliar-rag-llm
+.PHONY: help install lint format test data train mlflow-up api manual avaliar-rag avaliar-rag-llm drift demo-validacao
 
 help:             ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -42,3 +42,9 @@ avaliar-rag:      ## Mede a busca, o piso de relevância e os guardrails de entr
 
 avaliar-rag-llm:  ## Idem, e envia perguntas e ataques ao LLM configurado (~7 min na faixa gratuita)
 	poetry run python scripts/avaliar_rag.py --llm
+
+drift:            ## Simula a degradação dos dados e gera os relatórios do Evidently em reports/
+	poetry run python scripts/simular_drift.py
+
+demo-validacao:   ## Envia chamados válidos e inválidos à API em execução e mostra o que é recusado
+	poetry run python scripts/demo_validacao.py
