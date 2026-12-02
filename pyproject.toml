@@ -1,6 +1,6 @@
 [project]
 name = "suporte"
-version = "0.1.0"
+version = "0.2.0"
 description = "Copilot de suporte: triagem de chamados com modelo clássico, respostas por RAG com guardrails e monitoramento de drift"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -16,6 +16,13 @@ dependencies = [
     "fastapi (>=0.115,<1.0)",
     "uvicorn[standard] (>=0.32,<1.0)",
     "pydantic (>=2.6,<3.0)",
+    "langchain-core (>=1.0,<2.0)",
+    "langchain-community (>=0.4,<1.0)",
+    "langchain-text-splitters (>=1.0,<2.0)",
+    "langchain-google-genai (>=3.0,<5.0)",
+    "pypdf (>=5.0,<7.0)",
+    "faiss-cpu (>=1.9,<2.0)",
+    "fastembed (>=0.5,<1.0)",
 ]
 
 [tool.poetry]
@@ -30,6 +37,7 @@ pytest-cov = "^6.0"
 # no CI" por regra nova ou formatação diferente. Um teste cobra os três valores.
 ruff = "0.7.4"
 pre-commit = "^4.0"
+fpdf2 = ">=2.8,<3.0"
 
 [tool.poetry.group.pipeline.dependencies]
 mlflow = ">=3.0,<4.0"
@@ -54,4 +62,10 @@ pythonpath = ["src"]
 addopts = "-ra --strict-markers"
 # Filtro de warning é preciso e datado: filtrar a categoria inteira esconde problema.
 # Cada entrada diz a causa e quando pode sair.
-filterwarnings = []
+filterwarnings = [
+    # Aviso de import, emitido uma vez por processo: o pacote `langchain-community` foi
+    # descontinuado pelos mantenedores. O uso está confinado a `suporte.rag.indice` e
+    # `suporte.rag.embeddings`; a troca está registrada nas limitações do README. Sai
+    # daqui quando esses dois módulos deixarem de importá-lo.
+    "ignore:`langchain-community` is being sunset:DeprecationWarning",
+]
