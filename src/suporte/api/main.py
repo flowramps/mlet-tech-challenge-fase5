@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 import joblib
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from suporte import __version__
@@ -60,6 +61,15 @@ def _bloqueio(request: Request, bloqueio: Bloqueio) -> JSONResponse:
     # 400, não 422: o corpo é bem formado; foi a política que recusou o conteúdo.
     corpo = BloqueioDeGuardrail(guardrail=bloqueio.guardrail, motivo=bloqueio.motivo)
     return JSONResponse(status_code=400, content=corpo.model_dump())
+
+
+@app.exception_handler(RequestValidationError)
+def _entrada_invalida(request: Request, erro: RequestValidationError) -> JSONResponse:
+    # O formato padrão devolve o valor recusado no campo `input`. O texto de um chamado
+    # pode trazer dado pessoal, e a resposta de erro vai para logs de cliente e de proxy:
+    # volta só onde está o problema e qual é, nunca o que foi enviado.
+    detalhes = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in erro.errors()]
+    return JSONResponse(status_code=422, content={"detail": detalhes})
 
 
 @app.exception_handler(LlmIndisponivelError)

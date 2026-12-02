@@ -66,3 +66,18 @@ def test_a_api_nao_carrega_o_mlflow():
     # precisa carregar o MLflow inteiro para responder uma triagem.
     codigo = "import sys, suporte.api.main; sys.exit('mlflow' in sys.modules)"
     assert subprocess.run([sys.executable, "-c", codigo], check=False).returncode == 0
+
+
+def test_erro_de_validacao_diz_o_problema_sem_devolver_o_texto(cliente):
+    texto = "meu cpf e 123.456.789-09 " + "a" * 1000
+
+    resposta = cliente.post("/triagem", json={"texto": texto})
+
+    assert resposta.status_code == 422
+    assert "123.456.789-09" not in resposta.text
+    detalhe = resposta.json()["detail"][0]
+    assert detalhe == {
+        "loc": ["body", "texto"],
+        "msg": "String should have at most 1000 characters",
+        "type": "string_too_long",
+    }

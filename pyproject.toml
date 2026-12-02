@@ -1,6 +1,6 @@
 [project]
 name = "suporte"
-version = "0.2.0"
+version = "0.3.0"
 description = "Copilot de suporte: triagem de chamados com modelo clássico, respostas por RAG com guardrails e monitoramento de drift"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
@@ -41,6 +41,7 @@ fpdf2 = ">=2.8,<3.0"
 
 [tool.poetry.group.pipeline.dependencies]
 mlflow = ">=3.0,<4.0"
+evidently = ">=0.7.23,<0.8"
 
 [build-system]
 requires = ["poetry-core>=2.0"]

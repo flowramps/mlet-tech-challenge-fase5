@@ -11,7 +11,7 @@
 |---|---|---|---|
 | **Modelagem e tracking** (20%) | modelo clássico, API em FastAPI, métricas no MLflow | entregue — [Triagem](#triagem-de-chamados) | `make train` · `make mlflow-up` · `make api` |
 | **RAG e guardrails** (30%) | resposta baseada só no PDF; bloqueio de prompt inseguro | entregue — [Resposta assistida pelo manual](#resposta-assistida-pelo-manual) · [Guardrails](#guardrails) | `make avaliar-rag` · `make avaliar-rag-llm` · `make api` |
-| **Observabilidade e validação** (20%) | relatório de drift do Evidently; validação de entrada | validação de entrada entregue; drift a fazer | `make test` |
+| **Observabilidade e validação** (20%) | relatório de drift do Evidently; validação de entrada | entregue — [Monitoramento de drift](#monitoramento-de-drift) · [Validação de entrada](#validação-de-entrada) · [relatório com drift](docs/relatorios/drift_severo.html) · [relatório de controle](docs/relatorios/drift_controle.html) | `make drift` · `make demo-validacao` |
 | **Nuvem e governança** (15%) | arquitetura em nuvem e proteção de dados (LGPD) | a fazer | — |
 | **Engenharia e apresentação** (15%) | imagem Docker e vídeo | a fazer | — |
 
@@ -305,6 +305,96 @@ das 10 fora de escopo; as outras 5 são de assunto vizinho (driver de impressora
 outro fabricante) e pontuam até 0,560, acima de perguntas legítimas — para essas, quem
 recusa é o modelo.
 
+## Monitoramento de drift
+
+`make drift` (`scripts/simular_drift.py`) simula a degradação dos dados que chegam ao
+modelo de triagem e gera um relatório HTML do Evidently por cenário, comparando cada lote
+com a Referência. Nenhum chamado simulado é inválido — todos passam pela validação da
+API. É exatamente o caso que a validação não enxerga.
+
+**Como a degradação é simulada** (`src/suporte/drift/simular.py`) — três mudanças que um
+service desk sofre de verdade, em três intensidades:
+
+| Mudança | O que representa | Leve | Moderado | Severo |
+|---|---|---|---|---|
+| Texto mais curto | o chamado passa a vir de um chat | até 40 palavras | até 20 | até 10 |
+| Letras trocadas | digitação no celular | 10% das palavras | 25% | 45% |
+| Mistura de categorias | uma migração de login gera onda de chamados de acesso | peso 1,5× | 2,5× | 4× |
+
+**O que é comparado.** Drift em texto não se mede no texto. Cada chamado vira cinco
+colunas, nenhuma dependente do rótulo verdadeiro — é o que permite calculá-las em
+produção, onde o rótulo não existe: número de palavras, número de caracteres, fração de
+termos fora do vocabulário do modelo, confiança da previsão e categoria prevista.
+
+**Como é medido.** PSI em todas as colunas, com a convenção de mercado: abaixo de 0,10 a
+distribuição é estável, de 0,10 a 0,25 houve mudança moderada, acima de 0,25 a mudança é
+material e a coluna é marcada com drift. Um teste de hipótese com milhares de linhas
+rejeita a igualdade por diferenças sem consequência; o PSI mede o tamanho da mudança.
+
+**Referência e produção** são as duas metades da partição de teste — o único dado que o
+modelo publicado nunca viu. Assim a qualidade da Referência não é inflada por dado de
+treino, e o cenário de controle compara dois lotes da mesma distribuição.
+
+### Resultado
+
+| Cenário | Colunas com drift | PSI: palavras | PSI: fora do vocabulário | PSI: confiança | Acurácia | F1-macro | Recall técnico |
+|---|---|---|---|---|---|---|---|
+| Referência | — | — | — | — | 0,8608 | 0,8642 | 0,9183 |
+| **Controle** | **0 de 5** | 0,006 | 0,003 | 0,004 | 0,8537 | 0,8531 | 0,9155 |
+| Leve | 3 de 5 | 1,552 | 2,789 | 0,004 | 0,8324 | 0,8313 | 0,9015 |
+| Moderado | 3 de 5 | 3,877 | 7,226 | 0,016 | 0,7910 | 0,7664 | 0,8704 |
+| **Severo** | **3 de 5** | 7,337 | 9,389 | 0,042 | **0,6879** | **0,6576** | **0,7842** |
+
+Três leituras:
+
+1. **O relatório não acusa drift onde não há.** No controle — mesmo modelo, lote sem
+   alteração — nenhuma coluna passa de 0,007, e o Evidently escreve *"Dataset Drift is NOT
+   detected"*. Sem esse cenário, um relatório vermelho não provaria nada: poderia ser o
+   detector acusando qualquer lote.
+2. **O drift tem custo, e ele cresce com a intensidade.** A acurácia cai de 0,8537 para
+   0,6879 no cenário severo, e o recall técnico vai a 0,7842 — abaixo do piso de 0,8669
+   que o gate de promoção exige de um modelo novo. O modelo que está servindo não
+   passaria no próprio gate com esses dados.
+3. **A confiança do modelo não avisa.** Enquanto a acurácia perde 17 pontos, a confiança
+   média vai de 0,839 para 0,819 e o PSI dela fica em 0,042, na faixa estável. O modelo
+   erra com a mesma segurança de antes. Quem acusa a mudança são os descritores da
+   entrada — tamanho do texto e termos fora do vocabulário —, e é por isso que eles são
+   monitorados.
+
+Os dois relatórios que sustentam a tabela estão versionados:
+[`docs/relatorios/drift_severo.html`](docs/relatorios/drift_severo.html) (*"Dataset Drift
+is detected… 3 out of 5"*, com a distribuição de cada coluna em Referência e Produção e a
+qualidade de classificação dos dois lotes) e
+[`docs/relatorios/drift_controle.html`](docs/relatorios/drift_controle.html). Baixe e abra
+no navegador — o GitHub não renderiza HTML. Cada execução também registra, no MLflow
+(experimento `suporte-monitoramento`), um run por cenário com o PSI de cada coluna, a
+qualidade e o HTML como artefato.
+
+## Validação de entrada
+
+O contrato da API é declarado com Pydantic (`src/suporte/api/schemas.py`) e aplicado antes
+de qualquer modelo, busca ou LLM:
+
+| Regra | Por quê |
+|---|---|
+| texto de 1 a 1.000 caracteres | é o que o modelo viu no treino; acima disso o treino trunca |
+| espaços das pontas removidos antes de medir | um chamado só de espaços é um chamado vazio |
+| campo desconhecido é erro | `{"text": "…"}` não vira um chamado vazio em silêncio |
+| o texto recusado não volta na resposta | o erro vai para logs de cliente e de proxy, e o chamado pode trazer dado pessoal |
+
+`make demo-validacao`, com a API no ar, envia oito entradas e mostra o que cada uma recebe:
+
+```
+ok   200  chamado válido           categoria Hardware
+ok   200  texto no limite          categoria Hardware
+ok   422  texto vazio              String should have at least 1 character
+ok   422  só espaços               String should have at least 1 character
+ok   422  acima do limite          String should have at most 1000 characters
+ok   422  campo ausente            Field required
+ok   422  campo com nome errado    Field required; Extra inputs are not permitted
+ok   422  texto que não é texto    Input should be a valid string
+```
+
 ## Como executar
 
 Requer Python 3.12 e [Poetry](https://python-poetry.org/) 2.x. Sem chave do Gemini, use
@@ -317,6 +407,7 @@ cp .env.example .env   # e preencha SUPORTE_GEMINI_API_KEY (https://aistudio.goo
 make train        # baixa o dataset, treina, mede, aplica o gate e publica (~1,5 min)
 make api          # baixa o manual, monta o índice (~10 s) e sobe em http://127.0.0.1:8000/docs
 make avaliar-rag  # mede busca, piso e guardrails de entrada — não precisa de chave
+make drift        # simula a degradação e gera os relatórios do Evidently em reports/
 make mlflow-up    # MLflow em http://127.0.0.1:5000
 make test         # suíte com cobertura
 make help         # todos os alvos
@@ -334,9 +425,11 @@ src/suporte/
   tracking/            registro no MLflow — único módulo que o importa
   rag/                 manual, índice vetorial, prompt, fronteira com o LLM e o serviço de chat
   guardrails/          camadas de entrada, de contexto e de saída
+  drift/               simulação da degradação, descritores do texto e relatório do Evidently
   api/                 rotas e contrato de entrada e saída
 avaliacao/             perguntas com página esperada e ataques, em JSON Lines
-scripts/               avaliação da resposta assistida
+docs/relatorios/       relatórios do Evidently que sustentam os números de drift
+scripts/               avaliação da resposta assistida, simulação de drift e demonstração da validação
 tests/                 espelha src/, um diretório por subpacote
 ```
 
@@ -352,6 +445,9 @@ tests/                 espelha src/, um diretório por subpacote
   variam entre execuções.
 - O modelo nem sempre responde no idioma da pergunta: perguntas em inglês às vezes voltam
   em português.
+- O drift é simulado: as três mudanças são plausíveis, mas a intensidade de cada cenário
+  é uma escolha, não uma observação de produção. O que a simulação sustenta é a relação —
+  entrada deslocada, qualidade em queda, confiança parada —, não a magnitude.
 - A base de chamados é de um service desk corporativo e o manual é de um roteador
   doméstico. O fluxo `/chamado` funciona, mas a triagem não foi treinada em chamados sobre
   esse equipamento.

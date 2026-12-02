@@ -70,6 +70,10 @@ def registrar_json(conteudo: dict, nome: str) -> None:
         mlflow.log_artifact(str(arquivo))
 
 
+def registrar_arquivo(caminho: str) -> None:
+    mlflow.log_artifact(caminho)
+
+
 def publicar_modelo(pipeline, settings: Settings) -> str:
     """Registra o modelo promovido e aponta o alias de publicado para a nova versão."""
     # Requisitos declarados em vez de inferidos: a inferência importa o modelo num
