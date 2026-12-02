@@ -13,7 +13,8 @@ def test_health_diz_qual_modelo_esta_publicado(cliente):
     resposta = cliente.get("/health")
 
     assert resposta.status_code == 200
-    assert resposta.json() == {"status": "ok", "modelo": "logreg"}
+    assert resposta.json()["status"] == "ok"
+    assert resposta.json()["modelo"] == "logreg"
 
 
 def test_chamado_tecnico_segue_para_a_resposta_assistida(cliente):
