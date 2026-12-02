@@ -1,6 +1,6 @@
 # Interface do projeto: o README manda rodar `make X` e `make help` lista tudo.
 
-.PHONY: help install lint format test
+.PHONY: help install lint format test data train mlflow-up api
 
 help:             ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -20,3 +20,16 @@ format:           ## Aplica formatação
 
 test:             ## Roda a suíte com cobertura
 	poetry run pytest -ra --cov=suporte --cov-report=term-missing
+
+data:             ## Baixa o dataset público e confere o md5
+	poetry run python -m suporte.data.download
+
+train:            ## Treina os candidatos, mede, aplica o gate e publica o modelo aprovado
+	poetry run python -m suporte.pipeline.training
+
+mlflow-up:        ## Sobe o servidor local do MLflow sobre o mesmo banco que `make train` grava
+	MLFLOW_DISABLE_TELEMETRY=true poetry run mlflow server \
+		--backend-store-uri sqlite:///mlruns/mlflow.db --host 127.0.0.1 --port 5000
+
+api:              ## Sobe a API localmente (documentação interativa em /docs)
+	poetry run uvicorn suporte.api.main:app --host 127.0.0.1 --port 8000 --reload
