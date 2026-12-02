@@ -3,6 +3,19 @@
 Uma versão por etapa entregue. Cada etapa entra por um pull request com CI verde. Os
 números citados abaixo são os medidos na própria etapa; os atuais estão no README.
 
+## [0.3.0] — monitoramento de drift e validação de entrada
+
+### Adicionado
+- `make drift`: simulação de degradação em três intensidades (texto curto, letras trocadas
+  e mudança na mistura de categorias) e relatório HTML do Evidently por cenário, com PSI
+  por coluna. Medido: controle com 0 de 5 colunas com drift; cenário severo com 3 de 5 e
+  acurácia de 0,6879 contra 0,8537 do controle.
+- Relatórios de controle e do cenário severo versionados em `docs/relatorios/`.
+- `make demo-validacao`: demonstração da validação de entrada contra a API em execução.
+
+### Alterado
+- O erro de validação (`422`) deixa de devolver o texto recusado.
+
 ## [0.2.0] — resposta assistida pelo manual e guardrails
 
 ### Adicionado
