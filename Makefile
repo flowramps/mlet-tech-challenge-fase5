@@ -1,6 +1,6 @@
 # Interface do projeto: o README manda rodar `make X` e `make help` lista tudo.
 
-.PHONY: help install lint format test data train mlflow-up api manual avaliar-rag avaliar-rag-llm drift demo-validacao
+.PHONY: help install lint format test data train mlflow-up api manual avaliar-rag avaliar-rag-llm drift demo-validacao requirements docker-build docker-up docker-down
 
 help:             ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -48,3 +48,15 @@ drift:            ## Simula a degradação dos dados e gera os relatórios do Ev
 
 demo-validacao:   ## Envia chamados válidos e inválidos à API em execução e mostra o que é recusado
 	poetry run python scripts/demo_validacao.py
+
+requirements:     ## Exporta requirements.txt do lock (requer o plugin poetry-plugin-export)
+	poetry export --only main -f requirements.txt --without-hashes -o requirements.txt
+
+docker-build:     ## Constrói a imagem da API (requer `make train` antes: a imagem embute o modelo)
+	docker build -t suporte-api:local .
+
+docker-up:        ## Sobe a API em container, em http://127.0.0.1:8000/docs
+	docker compose up -d --build
+
+docker-down:      ## Derruba o container subido por `make docker-up`
+	docker compose down
