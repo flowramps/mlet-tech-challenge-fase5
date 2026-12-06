@@ -1,6 +1,6 @@
 # Interface do projeto: o README manda rodar `make X` e `make help` lista tudo.
 
-.PHONY: help install lint format test data train mlflow-up api manual avaliar-rag avaliar-rag-llm drift demo-validacao requirements docker-build docker-up docker-down
+.PHONY: help install lint format test data train mlflow-up api manual avaliar-rag avaliar-rag-llm drift demo-validacao notebooks requirements docker-build docker-up docker-down
 
 help:             ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -48,6 +48,10 @@ drift:            ## Simula a degradação dos dados e gera os relatórios do Ev
 
 demo-validacao:   ## Envia chamados válidos e inválidos à API em execução e mostra o que é recusado
 	poetry run python scripts/demo_validacao.py
+
+notebooks:        ## Reexecuta os notebooks de análise (EDA e modelo) e grava as saídas
+	poetry run python -m nbconvert --to notebook --execute --inplace \
+		notebooks/01_eda.ipynb notebooks/02_modelo.ipynb
 
 requirements:     ## Exporta requirements.txt do lock (requer o plugin poetry-plugin-export)
 	poetry export --only main -f requirements.txt --without-hashes -o requirements.txt

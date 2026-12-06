@@ -44,6 +44,11 @@ evidently = ">=0.7.23,<0.8"
 xgboost = ">=2.1,<4.0"
 pandas = ">=2.2,<3.0"
 
+[tool.poetry.group.notebooks.dependencies]
+matplotlib = ">=3.11,<4.0"
+ipykernel = ">=7.4,<8.0"
+nbconvert = ">=7.16,<8.0"
+
 [build-system]
 requires = ["poetry-core>=2.0"]
 build-backend = "poetry.core.masonry.api"
