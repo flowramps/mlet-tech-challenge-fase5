@@ -40,7 +40,7 @@ flowchart LR
 
 | Critério (peso) | O que se pede | Situação | Como verificar |
 |---|---|---|---|
-| **Modelagem e tracking** (20%) | modelo clássico, API em FastAPI, métricas no MLflow | entregue — [Triagem](#triagem-de-chamados) | `make train` · `make mlflow-up` · `make api` |
+| **Modelagem e tracking** (20%) | modelo clássico, API em FastAPI, métricas no MLflow | entregue — [Triagem](#triagem-de-chamados) · [notebooks de análise](notebooks/) | `make train` · `make mlflow-up` · `make api` · `make notebooks` |
 | **RAG e guardrails** (30%) | resposta baseada só no PDF; bloqueio de prompt inseguro | entregue — [Resposta assistida pelo manual](#resposta-assistida-pelo-manual) · [Guardrails](#guardrails) | `make avaliar-rag` · `make avaliar-rag-llm` · `make api` |
 | **Observabilidade e validação** (20%) | relatório de drift do Evidently; validação de entrada | entregue — [Monitoramento de drift](#monitoramento-de-drift) · [Validação de entrada](#validação-de-entrada) · [relatório com drift](docs/relatorios/drift_severo.html) · [relatório de controle](docs/relatorios/drift_controle.html) | `make drift` · `make demo-validacao` |
 | **Nuvem e governança** (15%) | arquitetura em nuvem e proteção de dados (LGPD) | entregue — [Arquitetura em nuvem](#arquitetura-em-nuvem) · [Privacidade desde a concepção](#privacidade-desde-a-concepção-lgpd) · [`docs/governanca.md`](docs/governanca.md) · [`docs/model_card.md`](docs/model_card.md) | `make test` (mascaramento) |
@@ -99,6 +99,11 @@ a mais rápida e a que permite ler o peso de cada termo.
 
 *Administrative rights* é a pior e a menor categoria: 49 dos seus 352 chamados de teste
 são lidos como *Hardware*.
+
+A análise completa — desempenho por categoria, matriz de confusão, explicabilidade pelos
+pesos e calibração — está em [`notebooks/02_modelo.ipynb`](notebooks/02_modelo.ipynb), e a
+caracterização da base (distribuição, comprimento, vocabulário e a confusão prevista antes do
+treino) em [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb). Rode com `make notebooks`.
 
 ### A métrica que o negócio sente
 
@@ -598,6 +603,7 @@ make drift        # simula a degradação e gera os relatórios do Evidently em 
 make docker-up    # a mesma API, em container
 make mlflow-up    # MLflow em http://127.0.0.1:5000
 make test         # suíte com cobertura
+make notebooks    # reexecuta os notebooks de análise (EDA e modelo)
 make help         # todos os alvos
 ```
 
@@ -617,9 +623,10 @@ src/suporte/
   drift/               simulação da degradação, descritores do texto e relatório do Evidently
   api/                 rotas e contrato de entrada e saída
 avaliacao/             perguntas com página esperada e ataques, em JSON Lines
-docs/                  governança, model card e os relatórios do Evidently que sustentam os números de drift
+docs/                  governança, model card, ML Canvas e os relatórios do Evidently que sustentam os números de drift
 Dockerfile             imagem da API · requirements.txt é exportado do lock
 scripts/               avaliação da resposta assistida, simulação de drift e demonstração da validação
+notebooks/             análise exploratória da base e do modelo publicado (explicabilidade, confusão, calibração)
 tests/                 espelha src/, um diretório por subpacote
 ```
 

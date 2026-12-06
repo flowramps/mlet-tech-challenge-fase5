@@ -51,15 +51,24 @@ No conjunto de teste, lido uma única vez depois de escolhido o candidato:
 O número varia na quarta casa entre máquinas e versões de biblioteca; o gate de promoção
 usa pisos 0,05 abaixo da medição justamente para absorver isso.
 
+A análise que sustenta esta seção — desempenho por categoria, matriz de confusão,
+explicabilidade pelos pesos e calibração — está em `notebooks/02_modelo.ipynb`, e a
+caracterização da base em `notebooks/01_eda.ipynb`.
+
 ## Limitações
 
 - **Idioma e forma.** Treinado em inglês já normalizado. Chamado em português, ou com muita
   pontuação e maiúsculas, está fora do que o modelo viu.
 - **Categoria pequena.** *Administrative rights* tem o pior F1 (0,7665); 49 dos seus 352
-  chamados de teste são lidos como *Hardware*.
-- **Confiança não calibrada.** A probabilidade devolvida não foi verificada contra
-  frequência observada. E ela não cai quando o dado muda: na simulação de drift, a acurácia
-  perde 17 pontos e a confiança média vai de 0,839 para 0,819.
+  chamados de teste são lidos como *Hardware*. Essa confusão era previsível antes do treino:
+  as duas categorias são o par técnico de maior sobreposição de vocabulário (notebook `01`),
+  e a matriz de confusão do modelo treinado a confirma (notebook `02`).
+- **A confiança é calibrada no teste, mas não sob drift.** Verificada contra a frequência
+  observada (notebook `02`): dentro da distribuição o erro de calibração é baixo (ECE 0,018) e
+  a confiança separa acerto de erro (~0,88 quando acerta, ~0,61 quando erra). O que ela **não**
+  faz é se transferir para dado deslocado: na simulação de drift a acurácia perde 17 pontos e
+  a confiança média só vai de 0,839 para 0,819. Por isso a confiança não serve de alarme de
+  drift — quem acusa a mudança são os descritores da entrada.
 - **Sensível a mudança na entrada.** Texto mais curto e com erro de digitação derruba a
   acurácia para 0,6879 no cenário mais severo simulado.
 - **A regra do que é técnico não é do modelo.** É uma tabela fixa sobre as categorias;
